@@ -407,5 +407,3 @@ class Invoice
 	}
 
 }
-
-class UnrecognizedPaymentMethodType extends \Exception {}

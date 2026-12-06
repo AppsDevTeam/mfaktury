@@ -232,5 +232,3 @@ class MFaktury
 	}
 }
 
-class InvoiceNotCreatedException extends \Exception {}
-

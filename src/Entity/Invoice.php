@@ -49,6 +49,8 @@ class Invoice
 	protected ?int $originalInvoiceId = null;
 	protected ?\DateTimeInterface $issuedAt = null;
 	protected ?\DateTimeInterface $taxableAt = null;
+	protected ?bool $eet = null;
+	protected ?\DateTimeInterface $paidAt = null;
 
 	public function __construct(
 		array $items,
@@ -403,6 +405,33 @@ class Invoice
 	public function setTaxableAt(?\DateTimeInterface $taxableAt): Invoice
 	{
 		$this->taxableAt = $taxableAt;
+		return $this;
+	}
+
+	public function isEet(): ?bool
+	{
+		return $this->eet;
+	}
+
+	/**
+	 * Evidovat platbu dokladu v EET. U nezaplaceného dokladu se volba uloží a tržba odejde až po zaplacení.
+	 * Firma musí mít EET v mFakturách zapnuté, jinak vystavení skončí chybou 400.
+	 */
+	public function setEet(?bool $eet): Invoice
+	{
+		$this->eet = $eet;
+		return $this;
+	}
+
+	public function getPaidAt(): ?\DateTimeInterface
+	{
+		return $this->paidAt;
+	}
+
+	/** Datum a čas přijetí platby pro EET (jen se setEet(true) a DUE_IN_DAYS_ALREADY_PAID), bez něj mFaktury dají aktuální čas */
+	public function setPaidAt(?\DateTimeInterface $paidAt): Invoice
+	{
+		$this->paidAt = $paidAt;
 		return $this;
 	}
 

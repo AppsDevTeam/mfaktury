@@ -6,6 +6,7 @@ namespace ADT\MFaktury;
 use ADT\MFaktury\Entity\Invoice;
 use ADT\MFaktury\Entity\InvoiceItem;
 use DateTime;
+use DateTimeInterface;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Exception\ConnectException;
@@ -21,8 +22,8 @@ class MFaktury
 	protected string $contactUrl = 'contacts';
 	protected string $contactListUrl = 'contactslist';
 	protected string $invoiceUrl = 'invoices';
-	protected ?int $businessPremise; // číslo provozovny EET
-	protected ?string $cashRegister; // označení pokladny EET
+	protected ?int $businessPremise = null; // číslo provozovny EET
+	protected ?string $cashRegister = null; // označení pokladny EET
 
 	public function __construct(
 		$apiKey,
@@ -162,7 +163,7 @@ class MFaktury
 			$invoiceData['interval_exp_custom'] = (new DateTime())->modify('+' . $invoice->getDueInDays() . ' days')->format('d.m.Y');
 		}
 
-		$response = $this->request($this->invoiceUrl, $invoiceData);
+		$response = $this->request($this->invoiceUrl, $invoiceData + $this->getEetData($invoice->isEet(), $invoice->getPaidAt()));
 
 		if (empty($response->link)) {
 			throw new InvoiceNotCreatedException("\nDECODED:\n" . print_r($response, true) . "\n");
@@ -206,7 +207,11 @@ class MFaktury
 		);
 	}
 
-	public function updateInvoiceIsPaid(int $invoiceID, ?bool $sendEmail = null)
+	/**
+	 * @param bool|null $eet evidovat platbu v EET, null = podle volby uložené při vystavení dokladu
+	 * @param DateTimeInterface|null $paidAt datum a čas přijetí platby pro EET (jen s $eet = true), null = teď
+	 */
+	public function updateInvoiceIsPaid(int $invoiceID, ?bool $sendEmail = null, ?bool $eet = null, ?DateTimeInterface $paidAt = null)
 	{
 		return $this->request(
 			$this->invoiceUrl,
@@ -214,8 +219,24 @@ class MFaktury
 				'id' => $invoiceID,
 				'is_paid' => true,
 				'send_email' => $sendEmail
-			]
+			] + $this->getEetData($eet, $paidAt)
 		);
+	}
+
+	private function getEetData(?bool $eet, ?DateTimeInterface $paidAt): array
+	{
+		if (!$eet) {
+			return $eet === null ? [] : ['eet' => 0];
+		}
+
+		return array_filter([
+			'eet' => 1,
+			'paid_at' => $paidAt ? $paidAt->format(DateTimeInterface::ATOM) : null,
+			'business_premise' => $this->businessPremise,
+			'cash_register' => $this->cashRegister,
+		], function ($value) {
+			return $value !== null;
+		});
 	}
 
 	private function checkIsValidDueInDays(int $dueInDays): bool

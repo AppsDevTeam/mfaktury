@@ -3,7 +3,7 @@
 namespace ADT\MFaktury\Entity;
 
 /**
- * Pokladní doklad k vystavení. Bez invoiceId jsou povinné type, amount, party a purpose,
+ * Pokladní doklad k vystavení. Bez invoiceId jsou povinné type, amount a purpose,
  * s invoiceId se nevyplněné údaje doplní z hrazeného dokladu (částka = vše, co zbývá uhradit).
  */
 class CashDocument
@@ -77,7 +77,7 @@ class CashDocument
 		return $this->party;
 	}
 
-	/** Od koho je platba přijata / komu je vyplacena */
+	/** Od koho je platba přijata / komu je vyplacena, nepovinné */
 	public function setParty(?string $party): self
 	{
 		$this->party = $party;

@@ -3,6 +3,7 @@
 namespace ADT\MFaktury;
 
 
+use ADT\MFaktury\Entity\CashDocument;
 use ADT\MFaktury\Entity\Invoice;
 use ADT\MFaktury\Entity\InvoiceItem;
 use DateTime;
@@ -22,6 +23,8 @@ class MFaktury
 	protected string $contactUrl = 'contacts';
 	protected string $contactListUrl = 'contactslist';
 	protected string $invoiceUrl = 'invoices';
+	protected string $cashRegisterListUrl = 'cashregisters';
+	protected string $cashDocumentUrl = 'cashdocuments';
 	protected ?int $businessPremise = null; // číslo provozovny EET
 	protected ?string $cashRegister = null; // označení pokladny EET
 
@@ -220,6 +223,93 @@ class MFaktury
 				'is_paid' => true,
 				'send_email' => $sendEmail
 			] + $this->getEetData($eet, $paidAt)
+		);
+	}
+
+	/**
+	 * Pokladny firmy i se zůstatkem, v cash_registers. Firma musí mít pokladnu v mFakturách zapnutou, jinak 403.
+	 */
+	public function listCashRegisters(): object
+	{
+		return $this->request($this->cashRegisterListUrl);
+	}
+
+	/**
+	 * Pokladní doklady od nejnovějšího, v cash_documents.
+	 *
+	 * @param array{cash_register_id?: int, invoice_id?: int, type?: string, issued_since?: DateTimeInterface|string, issued_until?: DateTimeInterface|string, is_cancelled?: bool} $filter
+	 * @param int $perPage nejvýš 200
+	 */
+	public function listCashDocuments(array $filter = [], int $page = 1, int $perPage = 50): object
+	{
+		foreach ($filter as $name => $value) {
+			if ($value instanceof DateTimeInterface) {
+				$filter[$name] = $value->format('Y-m-d');
+			}
+		}
+
+		return $this->request(
+			$this->cashDocumentUrl,
+			[
+				'action' => 'list',
+				'page' => $page,
+				'per_page' => $perPage,
+			] + $filter
+		);
+	}
+
+	public function getCashDocument(int $cashDocumentId): object
+	{
+		return $this->request(
+			$this->cashDocumentUrl,
+			[
+				'action' => 'detail',
+				'id' => $cashDocumentId,
+			]
+		);
+	}
+
+	/**
+	 * Opakované volání bez invoiceId založí další doklad. Když nedorazí odpověď,
+	 * je potřeba nejdřív ověřit přes listCashDocuments(), zda doklad nevznikl.
+	 */
+	public function createCashDocument(CashDocument $cashDocument): object
+	{
+		$data = [
+			'action' => 'create',
+			'cash_register_id' => $cashDocument->getCashRegisterId(),
+			'invoice_id' => $cashDocument->getInvoiceId(),
+			'type' => $cashDocument->getType(),
+			'amount' => $cashDocument->getAmount() === null ? null : number_format($cashDocument->getAmount(), 2, '.', ''),
+			'party' => $cashDocument->getParty(),
+			'purpose' => $cashDocument->getPurpose(),
+			'issued_on' => $cashDocument->getIssuedOn() ? $cashDocument->getIssuedOn()->format('Y-m-d') : null,
+		];
+
+		if ($cashDocument->isEet()) {
+			$data['eet'] = 1;
+			$data['paid_at'] = $cashDocument->getPaidAt() ? $cashDocument->getPaidAt()->format(DateTimeInterface::ATOM) : null;
+		}
+
+		return $this->request(
+			$this->cashDocumentUrl,
+			array_filter($data, function ($value) {
+				return $value !== null;
+			})
+		);
+	}
+
+	/**
+	 * Stornuje pokladní doklad, hrazená faktura se tím vrátí mezi nezaplacené. Opakované storno nevadí.
+	 */
+	public function cancelCashDocument(int $cashDocumentId): object
+	{
+		return $this->request(
+			$this->cashDocumentUrl,
+			[
+				'action' => 'cancel',
+				'id' => $cashDocumentId,
+			]
 		);
 	}
 

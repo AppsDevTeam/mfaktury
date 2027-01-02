@@ -31,6 +31,15 @@ $mFaktury->createCashDocument(
 		->setPurpose('Kancelářské potřeby')
 );
 
+// prodej za hotové bez faktury, 21 % DPH z celkové částky
+$mFaktury->createCashDocument(
+	(new CashDocument($cashRegister->id))
+		->setType(CashDocument::TYPE_RECEIPT)
+		->setAmount(1210)
+		->setVatRate(21)
+		->setPurpose('Prodej zboží')
+);
+
 $mFaktury->listCashDocuments(['invoice_id' => $invoiceId, 'is_cancelled' => false])->cash_documents;
 $mFaktury->getCashDocument($document->id);
 $mFaktury->cancelCashDocument($document->id);

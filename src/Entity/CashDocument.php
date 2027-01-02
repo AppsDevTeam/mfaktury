@@ -15,6 +15,7 @@ class CashDocument
 	protected ?int $invoiceId;
 	protected ?string $type = null;
 	protected ?float $amount = null;
+	protected ?float $vatRate = null;
 	protected ?string $party = null;
 	protected ?string $purpose = null;
 	protected ?\DateTimeInterface $issuedOn = null;
@@ -69,6 +70,21 @@ class CashDocument
 	public function setAmount(?float $amount): self
 	{
 		$this->amount = $amount;
+		return $this;
+	}
+
+	public function getVatRate(): ?float
+	{
+		return $this->vatRate;
+	}
+
+	/**
+	 * Sazba DPH v procentech, částka je včetně DPH. Jen u příjmu bez invoiceId, pro plátce DPH,
+	 * v pokladně vedené v CZK a nejvýš do 10 000 Kč. Bez sazby je doklad bez DPH.
+	 */
+	public function setVatRate(?float $vatRate): self
+	{
+		$this->vatRate = $vatRate;
 		return $this;
 	}
 

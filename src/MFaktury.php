@@ -281,6 +281,7 @@ class MFaktury
 			'invoice_id' => $cashDocument->getInvoiceId(),
 			'type' => $cashDocument->getType(),
 			'amount' => $cashDocument->getAmount() === null ? null : number_format($cashDocument->getAmount(), 2, '.', ''),
+			'vat_rate' => $cashDocument->getVatRate() === null ? null : number_format($cashDocument->getVatRate(), 2, '.', ''),
 			'party' => $cashDocument->getParty(),
 			'purpose' => $cashDocument->getPurpose(),
 			'issued_on' => $cashDocument->getIssuedOn() ? $cashDocument->getIssuedOn()->format('Y-m-d') : null,
